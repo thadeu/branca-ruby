@@ -104,24 +104,24 @@ When handle error, you will receive exception `Branca::DecodeError`
 
 ## Benchmarks
 
-The time of one call in microseconds, so lower is better. Version 1.1.0 changed only the Base62 part, the encryption is the same.
+The time of one call, so lower is better. Version 1.1.0 changed only the Base62 part, the encryption is the same.
 
 | | Payload | 1.0.5 | 1.1.0 | 1.0.5 with YJIT | 1.1.0 with YJIT |
 |---|---:|---:|---:|---:|---:|
-| `encode` | 32 bytes | 21.6 | 10.8 | 16.7 | 5.4 |
-| `encode` | 256 bytes | 129.7 | 40.7 | 108.9 | 23.4 |
-| `encode` | 1024 bytes | 1006.5 | 123.9 | 940.6 | 71.8 |
-| `encode` | 4096 bytes | 13829.6 | 529.1 | 13104.2 | 322.6 |
-| `decode` | 32 bytes | 24.4 | 10.5 | 19.5 | 6.6 |
-| `decode` | 256 bytes | 114.1 | 34.4 | 89.8 | 22.0 |
-| `decode` | 1024 bytes | 654.3 | 138.5 | 549.1 | 101.0 |
-| `decode` | 4096 bytes | 6921.8 | 901.6 | 6616.2 | 831.5 |
+| `encode` | 32 bytes | 21.8 us | 10.7 us | 16.8 us | 5.5 us |
+| `encode` | 256 bytes | 125.5 us | 40.7 us | 109.4 us | 23.9 us |
+| `encode` | 1024 bytes | 1016.1 us | 125.2 us | 950.0 us | 68.2 us |
+| `encode` | 4096 bytes | 13602.5 us | 533.4 us | 13478.8 us | 309.1 us |
+| `decode` | 32 bytes | 24.6 us | 10.4 us | 19.3 us | 6.6 us |
+| `decode` | 256 bytes | 110.2 us | 34.1 us | 90.3 us | 22.1 us |
+| `decode` | 1024 bytes | 622.5 us | 141.7 us | 557.7 us | 96.7 us |
+| `decode` | 4096 bytes | 6941.4 us | 935.3 us | 6685.1 us | 764.8 us |
 
-- With a payload of 32 bytes the difference is small: 11 to 14 microseconds for each call. It grows with the payload.
-- Base62 is still the largest part of the time in 1.1.0: from 55% (`decode` of 32 bytes, with YJIT) to 97%.
-- The time of `decode` still grows faster than the payload: in 1.1.0, 4096 bytes take 6.5 times as long as 1024 bytes, and 8.2 times with YJIT.
+- With a payload of 32 bytes the difference is small: 11 to 14 us for each call. It grows with the payload.
+- Base62 is still the largest part of the time in 1.1.0. Without YJIT, it takes 6.6 us of the 10.4 us of `decode` with 32 bytes, and 504.0 us of the 533.4 us of `encode` with 4096 bytes.
+- The time of `decode` still grows faster than the payload: in 1.1.0 without YJIT, from 141.7 us for 1024 bytes to 935.3 us for 4096 bytes.
 
-Measured on 2026-12-30 with Ruby 4.1.0, in Docker on an Apple M5 Pro (arm64), with 2 CPUs. Each number is the median of 15 rounds after a warm-up. A second run gave numbers up to 12% different, and other machines will give other numbers.
+Measured on 2026-12-30 with Ruby 4.1.0, in Docker on an Apple M5 Pro (arm64), with 2 CPUs. Each number is the median of 15 rounds after a warm-up. The numbers move between runs: in seven runs, `decode` of 1024 bytes with 1.0.5 and without YJIT took from 611.3 us to 788.2 us. Other machines will give other numbers.
 
 To run it again, which takes about one minute:
 

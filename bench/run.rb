@@ -125,7 +125,7 @@ module Bench
 
       [false, true].each do |yjit|
         old, new = check(yjit)
-        puts "\n#{yjit ? 'With' : 'Without'} YJIT, median time of one call in microseconds\n\n"
+        puts "\n#{yjit ? 'With' : 'Without'} YJIT, median time of one call\n\n"
 
         print_table(old, new, child('old', 'measure', yjit), child('new', 'measure', yjit))
       end
@@ -155,10 +155,10 @@ module Bench
     end
 
     def print_table(old_version, new_version, old, new)
-      columns = [old_version, new_version, 'Ratio', "Base62 in #{old_version}", "Base62 in #{new_version}"]
+      columns = [old_version, new_version, "Base62 in #{old_version}", "Base62 in #{new_version}"]
 
       puts "| | Payload | #{columns.join(' | ')} |"
-      puts '|---|---:|---:|---:|---:|---:|---:|'
+      puts '|---|---:|---:|---:|---:|---:|'
 
       %w[encode decode].each do |name|
         SIZES.each_with_index { |size, index| puts row(name, size, old[index], new[index]) }
@@ -166,14 +166,9 @@ module Bench
     end
 
     def row(name, size, old, new)
-      times = [old[name], new[name], old[name] / new[name]].map { |number| number.round(1) }
-      shares = [share(old, name), share(new, name)].map { |number| "#{number}%" }
+      times = [old[name], new[name], old["base62_#{name}"], new["base62_#{name}"]]
 
-      "| `#{name}` | #{size} bytes | #{(times + shares).join(' | ')} |"
-    end
-
-    def share(times, name)
-      (times["base62_#{name}"] / times[name] * 100).round
+      "| `#{name}` | #{size} bytes | #{times.map { |time| "#{time.round(1)} us" }.join(' | ')} |"
     end
   end
 end
