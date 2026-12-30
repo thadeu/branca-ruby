@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.0] - 2026-12-30
+
+### Changed
+
+- Made `Branca::Base62` faster. It now works on ten digits at a time, instead of one big integer
+  operation for each byte or character. The tokens, the encodings and the errors do not change.
+
+- The gem now asks for Ruby 2.6 or newer. The code of 1.0.5 already needed it, but the gemspec said 2.3.
+
 ## [1.0.5] - 2025-02-10
 
 ### Changed

@@ -19,7 +19,7 @@ Gem::Specification.new do |spec|
     f.match(%r{^(test|spec|features)/})
   end
 
-  spec.required_ruby_version = '>= 2.3.0'
+  spec.required_ruby_version = '>= 2.6'
   spec.require_paths = ['lib']
 
   spec.add_dependency 'rbnacl', '~> 7.0'
