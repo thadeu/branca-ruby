@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Made `Branca::Base62` faster. It now works on ten digits at a time, instead of one big integer
+  operation for each byte or character. The tokens, the encodings and the errors do not change.
+
 ## [1.0.5] - 2025-02-10
 
 ### Changed

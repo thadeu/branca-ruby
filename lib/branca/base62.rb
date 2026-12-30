@@ -12,6 +12,16 @@ module Branca
 
     ALPHABET_MAP = ALPHABET.each_char.with_index.to_h.freeze
 
+    # An operation on a big integer costs about the same for one digit as for ten.
+    # Ten digits are the most that Ruby keeps out of a bignum on 64-bit systems.
+    CHUNK_SIZE = 10
+    CHUNK_BASE = BASE**CHUNK_SIZE
+
+    # The value of each byte in base 62, or nil when it is not in the alphabet.
+    BYTE_VALUES = Array.new(256) { |byte| ALPHABET.index(byte.chr) }.freeze
+
+    private_constant :CHUNK_SIZE, :CHUNK_BASE, :BYTE_VALUES
+
     class << self
       def encode(data)
         data = data.b
@@ -19,7 +29,7 @@ module Branca
 
         leading_zeros = count_leading_bytes(data, 0x00)
 
-        int_val = bytes_to_integer(data, leading_zeros)
+        int_val = bytes_to_integer(data)
 
         encoded = integer_to_base62(int_val)
 
@@ -52,43 +62,55 @@ module Branca
         count
       end
 
-      def bytes_to_integer(data, skip)
-        int_val = 0
-        data.bytes.drop(skip).each { |b| int_val = int_val * 256 + b }
-        int_val
+      def bytes_to_integer(data)
+        data.unpack1('H*').to_i(16)
       end
 
       def integer_to_base62(int_val)
         return '' if int_val.zero?
 
         result = ''.b
-        while int_val.positive?
-          int_val, remainder = int_val.divmod(BASE)
-          result << ALPHABET[remainder]
+
+        int_val.digits(CHUNK_BASE).each do |chunk|
+          CHUNK_SIZE.times do
+            chunk, remainder = chunk.divmod(BASE)
+            result << ALPHABET.getbyte(remainder)
+          end
         end
-        result.reverse
+
+        # The last chunk can have fewer digits, and gets zeros up to ten.
+        result.reverse.sub(/\A0+/, '')
       end
 
       def base62_to_integer(string, skip)
-        int_val = 0
-        string[skip..].each_char do |c|
-          digit = ALPHABET_MAP[c]
-          raise ArgumentError, "invalid base62 character: #{c.inspect}" unless digit
+        # In UTF-16 and similar encodings, two valid bytes can be one invalid character.
+        raise_invalid_character(string) unless string.encoding.ascii_compatible?
 
-          int_val = int_val * BASE + digit
+        int_val = 0
+
+        string[skip..].bytes.each_slice(CHUNK_SIZE) do |bytes|
+          chunk = 0
+          bytes.each { |byte| chunk = chunk * BASE + (BYTE_VALUES[byte] || raise_invalid_character(string)) }
+
+          int_val = int_val * BASE**bytes.size + chunk
         end
+
         int_val
+      end
+
+      def raise_invalid_character(string)
+        char = string.each_char.find { |c| !ALPHABET_MAP.key?(c) }
+
+        raise ArgumentError, "invalid base62 character: #{char.inspect}"
       end
 
       def integer_to_bytes(int_val)
         return ''.b if int_val.zero?
 
-        bytes = []
-        while int_val.positive?
-          bytes.unshift(int_val & 0xFF)
-          int_val >>= 8
-        end
-        bytes.pack('C*')
+        hex = int_val.to_s(16)
+        hex = "0#{hex}" if hex.length.odd?
+
+        [hex].pack('H*')
       end
     end
   end
