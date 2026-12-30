@@ -102,6 +102,16 @@ Invalid Version, you will receive exception `Branca::VersionError`
 
 When handle error, you will receive exception `Branca::DecodeError`
 
+All of them are a `Branca::Error`, so this is enough for a token that comes from outside:
+
+```ruby
+begin
+  Branca.decode(params[:token])
+rescue Branca::Error
+  # The token is not good
+end
+```
+
 ## Benchmarks
 
 The time of one call, so lower is better. Version 1.1.0 changed only the Base62 part, the encryption is the same.

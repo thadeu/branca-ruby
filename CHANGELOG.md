@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1] - 2026-12-30
+
+### Fixed
+
+- `Branca.decode` now raises `Branca::DecodeError` for each token that it cannot read. A token with a character that is not in
+  base 62 raised `ArgumentError`, and one that was too short raised `TypeError` or `ArgumentError`, so `rescue Branca::Error` did
+  not catch them. The same is true for a token that is not a string. No such token was accepted before.
+
 ## [1.1.0] - 2026-12-30
 
 ### Changed
@@ -9,7 +17,7 @@
 
 - The gem now asks for Ruby 2.6 or newer. The code of 1.0.5 already needed it, but the gemspec said 2.3.
 
-## [1.0.5] - 2025-02-10
+## [1.0.5] - 2026-02-10
 
 ### Changed
 
