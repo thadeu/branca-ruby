@@ -1,0 +1,49 @@
+name: release
+
+# Publishes the gem on RubyGems with a Trusted Publisher, so there is no API key to keep.
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: A tag that exists, such as 1.1.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-26.04
+    environment: release
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: refs/tags/${{ inputs.tag || github.ref_name }}
+        persist-credentials: false
+
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+      with:
+        ruby-version: '4.1'
+
+    - name: Build the gem of the tag
+      run: gem build branca-ruby.gemspec --output "branca-ruby-$TAG.gem"
+
+    - name: Check that the tag is the version
+      run: test "$(gem specification "branca-ruby-$TAG.gem" version | awk '/^version:/ { print $2 }')" = "$TAG"
+
+    - name: Get a short key from RubyGems
+      uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+
+    - name: Publish
+      run: gem push "branca-ruby-$TAG.gem"
