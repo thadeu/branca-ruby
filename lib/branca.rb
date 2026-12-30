@@ -11,6 +11,14 @@ module Branca
   class << self
     VERSION = 0xBA
 
+    # The version, the time and the nonce
+    HEADER_SIZE = 1 + 4 + 24
+
+    # What the cipher adds to each message
+    TAG_SIZE = 16
+
+    private_constant :HEADER_SIZE, :TAG_SIZE
+
     attr_accessor :secret_key, :ttl
 
     def encode(message, timestamp = Time.now.utc, secret_key: self.secret_key)
@@ -29,6 +37,7 @@ module Branca
       version, timestamp, nonce = header_explode(header)
 
       raise VersionError unless version == VERSION
+      raise DecodeError if bytes.size < TAG_SIZE
       raise ExpiredTokenError if (timestamp + ttl) < Time.now.utc.to_i
 
       cipher = create_cipher(secret_key)
@@ -58,12 +67,21 @@ module Branca
     end
 
     def token_explode(token)
-      raise DecodeError if token.nil? || token.empty?
+      raise DecodeError unless token.is_a?(String)
 
-      bytes = Branca::Base62.decode(token).unpack('C C4 C24 C*')
-      header = bytes.shift(1 + 4 + 24)
+      bytes = token_bytes(token)
+      raise DecodeError if bytes.size < HEADER_SIZE
+
+      header = bytes.shift(HEADER_SIZE)
 
       [header, bytes]
+    end
+
+    def token_bytes(token)
+      Branca::Base62.decode(token).bytes
+    rescue ArgumentError
+      # A character that is not in the alphabet
+      raise DecodeError
     end
 
     def header_explode(header)

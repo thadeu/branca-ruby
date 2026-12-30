@@ -107,6 +107,37 @@ RSpec.describe Branca do
     end
   end
 
+  # The token comes from outside, so an app has to be able to rescue Branca::Error and nothing else.
+  describe '.decode with a token that nobody made' do
+    let(:raw) { Branca::Base62.decode(Branca.encode('sensitive data')) }
+
+    it 'raises DecodeError for a character that is not in base 62' do
+      ['abc-def', 'with space', 'ação', "\xff\x00", 'abc'.encode('UTF-16LE')].each do |token|
+        expect { Branca.decode(token) }.to raise_error(Branca::DecodeError), token.inspect
+      end
+    end
+
+    it 'raises DecodeError for what is not a string' do
+      [nil, 5, :abc, ['abc'], { 'abc' => 1 }].each do |token|
+        expect { Branca.decode(token) }.to raise_error(Branca::DecodeError), token.inspect
+      end
+    end
+
+    it 'raises DecodeError when the token is cut at any place' do
+      raw.bytesize.times do |size|
+        token = Branca::Base62.encode(raw[0, size])
+
+        expect { Branca.decode(token) }.to raise_error(Branca::DecodeError), "#{size} bytes"
+      end
+    end
+
+    it 'still says when the secret key is wrong for the cipher' do
+      token = Branca.encode('sensitive data')
+
+      expect { Branca.decode(token, secret_key: 'short'.b) }.to raise_error(RbNaCl::LengthError)
+    end
+  end
+
   context 'with specific secret_key' do
     let(:specific_secret_key) { SecureRandom.bytes(32) }
 
