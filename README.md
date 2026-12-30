@@ -102,6 +102,36 @@ Invalid Version, you will receive exception `Branca::VersionError`
 
 When handle error, you will receive exception `Branca::DecodeError`
 
+## Benchmarks
+
+The time of one call in microseconds, so lower is better. Version 1.1.0 changed only the Base62 part, the encryption is the same.
+
+| | Payload | 1.0.5 | 1.1.0 | 1.0.5 with YJIT | 1.1.0 with YJIT |
+|---|---:|---:|---:|---:|---:|
+| `encode` | 32 bytes | 21.6 | 10.8 | 16.7 | 5.4 |
+| `encode` | 256 bytes | 129.7 | 40.7 | 108.9 | 23.4 |
+| `encode` | 1024 bytes | 1006.5 | 123.9 | 940.6 | 71.8 |
+| `encode` | 4096 bytes | 13829.6 | 529.1 | 13104.2 | 322.6 |
+| `decode` | 32 bytes | 24.4 | 10.5 | 19.5 | 6.6 |
+| `decode` | 256 bytes | 114.1 | 34.4 | 89.8 | 22.0 |
+| `decode` | 1024 bytes | 654.3 | 138.5 | 549.1 | 101.0 |
+| `decode` | 4096 bytes | 6921.8 | 901.6 | 6616.2 | 831.5 |
+
+- With a payload of 32 bytes the difference is small: 11 to 14 microseconds for each call. It grows with the payload.
+- Base62 is still the largest part of the time in 1.1.0: from 55% (`decode` of 32 bytes, with YJIT) to 97%.
+- The time of `decode` still grows faster than the payload: in 1.1.0, 4096 bytes take 6.5 times as long as 1024 bytes, and 8.2 times with YJIT.
+
+Measured on 2026-12-30 with Ruby 4.1.0, in Docker on an Apple M5 Pro (arm64), with 2 CPUs. Each number is the median of 15 rounds after a warm-up. A second run gave numbers up to 12% different, and other machines will give other numbers.
+
+To run it again, which takes about one minute:
+
+```bash
+docker run --rm --cpus=2 -v "$PWD":/app:ro -w /app ruby:4.1 sh -c '
+  apt-get update && apt-get install -y libsodium-dev &&
+  gem install branca-ruby -v 1.0.5 &&
+  ruby bench/run.rb'
+```
+
 ## Contributing
 
 We have a long list of valued contributors. Check them all at: https://github.com/thadeu/branca-ruby.
